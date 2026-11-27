@@ -37,6 +37,7 @@ python3 research/test_register.py    # the entry gate
 python3 research/test_series.py      # store and freshness
 python3 research/test_evaluate.py    # predicate evaluation
 python3 research/test_scenarios.py   # the real predicates, end to end
+python3 research/test_derive.py      # derived-series calculations
 ```
 
 `test_scenarios.py` drives the falsifiers actually committed in `theses/`,
@@ -153,7 +154,23 @@ python3 research/series/record.py <series> <value> <date> \
 ```
 
 Six of nineteen series are `ingest: auto` (FRED and Stooq). Four are `derived`
-and need the breadth computation that does not exist yet. Nine are `manual`:
+and computed by `series/derive.py` after ingest:
+
+```bash
+python3 research/series/derive.py --benchmark   # P123 counts vs 2026-09-21 (30 lows, 7 highs)
+python3 research/series/derive.py --sectors     # pin bond-proxy sector codes in catalog.yaml
+python3 research/series/derive.py --backfill 260   # first run: about a year of breadth
+python3 research/series/derive.py               # afterwards: incremental, all four
+```
+
+`wti_us10y_corr_1m` is a rolling 21-observation Pearson correlation of the two
+FRED series, inner-joined on date, so it needs no network once `wti_front` and
+`us10y` are ingested. The three breadth series come from one P123
+`data_universe` call per run, using the formulas in `catalog.yaml`. A date
+where under 95% of members return a value is skipped, and a date with no new
+lows gets no `new_low_nonbond_share` (0/0 is unknown, not zero).
+Both scripts read keys (`FRED_API_KEY`, `P123_API_ID`, `P123_API_KEY`) from the
+repo-root `.env` when python-dotenv is installed. Nine are `manual`:
 forward EPS consensus, hyperscaler financials, index concentration and QSR
 traffic have no free automated feed, so they are hand-entered on a
 quarterly-ish rhythm. `record.py` requires both a source and a fetched URL, so

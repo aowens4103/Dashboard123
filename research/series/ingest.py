@@ -31,7 +31,7 @@ def load_catalog() -> dict:
 
 def ingest_one(name: str) -> tuple[bool, str]:
     if name not in AUTO_SOURCES:
-        return False, "no adapter; this series is manual or derived"
+        return False, "no adapter; manual series use record.py, derived ones derive.py"
     fetch, kwargs, source, method = AUTO_SOURCES[name]
     try:
         observations = fetch(**kwargs)
@@ -43,7 +43,18 @@ def ingest_one(name: str) -> tuple[bool, str]:
     return True, f"{entry['rows']} rows, latest {entry['last_date']}"
 
 
+
+def _load_dotenv() -> None:
+    """Pick up keys from the repo-root .env the dashboard already uses."""
+    try:
+        from dotenv import load_dotenv
+    except ImportError:
+        return
+    load_dotenv(pathlib.Path(__file__).resolve().parents[2] / ".env")
+
+
 def main(argv: list[str]) -> int:
+    _load_dotenv()
     if "--preflight" in argv:
         print("Preflight:")
         results = preflight()

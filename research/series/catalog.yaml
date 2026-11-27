@@ -109,9 +109,13 @@ new_low_nonbond_share:
     universe: SP500
     formula: "Pct52WL <= 0.001"
     group_by: SectorCode
+    # UNVERIFIED GUESS: GICS-style codes for staples (30), telecom (50),
+    # utilities (55) and real estate (60). Pin from `derive.py --sectors`.
+    bond_proxy_sectors: [30, 50, 55, 60]
     note: >
       P123 classifies with RBICS, not GICS, so the bond-proxy sector codes must
       be pinned from a live SectorDescr pull rather than assumed from GICS.
+      Dates with zero new lows produce no value (0/0 is unknown, not zero).
 
 wti_us10y_corr_1m:
   description: One-month rolling correlation, front-month WTI to 10-year yield
@@ -124,6 +128,11 @@ wti_us10y_corr_1m:
     method: rolling_corr
     inputs: [wti_front, us10y]
     window_days: 21
+    # GUESS: levels, matching how the 0.96 figure was quoted (CNBC, 2026-09-15).
+    # Set to "changes" to correlate daily moves instead.
+    on: levels
+    # Reject a 21-point window that straddles a gap longer than this.
+    max_span_days: 45
 
 top10_weight:
   description: Combined index weight of the ten largest S&P 500 members
